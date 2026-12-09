@@ -11,12 +11,12 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/DriveSync "$APP/Contents/MacOS/DriveSync"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
-echo "Gebaut: $APP"
+echo "Built: $APP"
 
 if [[ "${1:-}" == "--install" ]]; then
   mkdir -p ~/Applications
   pkill -x DriveSync || true
   rm -rf ~/Applications/DriveSync.app
   cp -R "$APP" ~/Applications/
-  echo "Installiert: ~/Applications/DriveSync.app"
+  echo "Installed: ~/Applications/DriveSync.app"
 fi
