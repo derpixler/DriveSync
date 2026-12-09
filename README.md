@@ -1,101 +1,98 @@
 # DriveSync
 
-Eine kleine Menüleisten-App für macOS, die Google-Drive-Ordner dauerhaft mit Ordnern auf dem Mac
-abgleicht – in beide Richtungen. Google Docs, Sheets und Slides liegen auf dem Mac als echte
-Word-, Excel- und PowerPoint-Dateien, nicht als Verknüpfungen.
+A small macOS menu bar app that keeps Google Drive folders in sync with folders on your Mac –
+in both directions. Google Docs, Sheets and Slides are stored on the Mac as real Word, Excel and
+PowerPoint files, not as shortcuts.
 
-Gebaut für alle, denen „Google Drive für Desktop“ nicht reicht, weil sie ihre Dokumente lokal als
-richtige Dateien brauchen – zum Durchsuchen, Archivieren, Weiterverarbeiten oder zum Arbeiten mit
-Word und Excel.
+Made for everyone for whom “Google Drive for desktop” isn’t enough because they need their
+documents locally as real files – to search, archive, process further or to work on them in Word
+and Excel.
 
-## Inhalt
+## Contents
 
-- [Was DriveSync kann](#was-drivesync-kann)
-- [Sicherheitsregeln](#sicherheitsregeln)
-- [Voraussetzungen](#voraussetzungen)
+- [Features](#features)
+- [Safety rules](#safety-rules)
+- [Requirements](#requirements)
 - [Installation](#installation)
-  - [1. Entwicklerwerkzeuge installieren](#1-entwicklerwerkzeuge-installieren)
-  - [2. DriveSync bauen und installieren](#2-drivesync-bauen-und-installieren)
-  - [3. Google-Zugang anlegen](#3-google-zugang-anlegen)
-  - [4. DriveSync einrichten](#4-drivesync-einrichten)
-- [Bedienung](#bedienung)
-- [Wie der Abgleich funktioniert](#wie-der-abgleich-funktioniert)
-- [Dateien und Speicherorte](#dateien-und-speicherorte)
-- [Aktualisieren und Deinstallieren](#aktualisieren-und-deinstallieren)
-- [Fehlerbehebung](#fehlerbehebung)
-- [Bekannte Grenzen](#bekannte-grenzen)
-- [Datenschutz](#datenschutz)
+  - [1. Install the developer tools](#1-install-the-developer-tools)
+  - [2. Build and install DriveSync](#2-build-and-install-drivesync)
+  - [3. Create Google credentials](#3-create-google-credentials)
+  - [4. Set up DriveSync](#4-set-up-drivesync)
+- [Usage](#usage)
+- [How syncing works](#how-syncing-works)
+- [Files and locations](#files-and-locations)
+- [Updating and uninstalling](#updating-and-uninstalling)
+- [Troubleshooting](#troubleshooting)
+- [Known limitations](#known-limitations)
+- [Privacy](#privacy)
+- [Development](#development)
 
-## Was DriveSync kann
+## Features
 
-- **Mehrere Ordnerpaare** – jeweils ein Drive-Ordner (oder „Meine Ablage“ komplett) mit einem
-  Ordner auf dem Mac. Jedes Paar lässt sich einzeln anstoßen, pausieren und mit eigenem
-  Prüfintervall betreiben.
-- **Echte Office-Dateien** – Google Docs → `.docx`, Sheets → `.xlsx`, Slides → `.pptx`,
-  Zeichnungen → `.pdf`. Änderst du eine solche Datei auf dem Mac, wird die Änderung in dasselbe
-  Google-Dokument zurückgespielt.
-- **Abgleich in beide Richtungen** – neue, geänderte, umbenannte, verschobene und gelöschte
-  Dateien und Ordner.
-- **Schnelle Reaktion** – lokale Änderungen werden ca. 10 Sekunden nach dem Speichern abgeglichen,
-  Drive wird im eingestellten Intervall geprüft.
-- **Nachvollziehbar** – ein Protokoll pro Ordnerpaar und automatische Backups vor jeder
-  zerstörerischen Änderung.
+- **Multiple folder pairs** – each pairs one Drive folder (or all of “My Drive”) with a folder on
+  your Mac. Every pair can be synced on its own, paused, and checked on its own schedule.
+- **Real Office files** – Google Docs → `.docx`, Sheets → `.xlsx`, Slides → `.pptx`,
+  Drawings → `.pdf`. Edit such a file on the Mac and the change is written back into the same
+  Google document.
+- **Two-way sync** – new, changed, renamed, moved and deleted files and folders.
+- **Quick to react** – local changes are synced about 10 seconds after saving; Drive is checked
+  on the schedule you choose.
+- **Traceable** – one log per folder pair and automatic backups before every destructive change.
 
-## Sicherheitsregeln
+## Safety rules
 
-DriveSync ist bewusst vorsichtig. Diese Regeln gelten immer:
+DriveSync is deliberately cautious. These rules always apply:
 
-1. **Nichts wird ungefragt gelöscht.** Wurde auf einer Seite etwas gelöscht (Datei oder Ordner),
-   erscheint es im Fenster **„Bitte entscheiden“**:
-   - *Bestätigen* löscht es auch auf der anderen Seite (Papierkorb auf dem Mac bzw. in Drive).
-   - *Ablehnen* holt es von der anderen Seite zurück.
-2. **Nichts Neues wird ungefragt hochgeladen.** Neue Dateien und Ordner auf dem Mac erscheinen
-   ebenfalls dort:
-   - *Bestätigen* lädt sie nach Drive hoch.
-   - *Ablehnen* behält sie nur auf dem Mac – DriveSync fragt danach nicht mehr (bei einem Ordner
-     gilt das auch für alles, was später darin landet).
-3. **Nichts wird ohne Backup gelöscht oder überschrieben.** Vorher wird die alte Fassung nach
-   `~/Library/Application Support/DriveSync/Backups/` kopiert – auch Fassungen aus Drive, die
-   dafür heruntergeladen werden. Scheitert das Backup, unterbleibt die Änderung. Backups werden
-   nie automatisch gelöscht.
-4. **Konflikte gehen nie verloren.** Wurde eine Datei auf beiden Seiten geändert, gewinnt die
-   Drive-Fassung; deine lokale Fassung bleibt als `… (Konflikt <Datum>).ext` erhalten und wird
-   dir zum Hochladen angeboten.
-5. **Fehlt ein lokaler Ordner** (z. B. externe Festplatte nicht angeschlossen), hält der Abgleich
-   dieses Paars an, statt das als „alles gelöscht“ zu deuten.
+1. **Nothing is deleted without asking.** When something was deleted on one side (file or
+   folder), it shows up in the **“Please decide”** window:
+   - *Confirm* deletes it on the other side too (Trash on the Mac or in Drive).
+   - *Reject* restores it from the other side.
+2. **Nothing new is uploaded without asking.** New files and folders on the Mac show up there as
+   well:
+   - *Confirm* uploads them to Drive.
+   - *Reject* keeps them on the Mac only – DriveSync won’t ask again (for a folder this also
+     covers everything that ends up in it later).
+3. **Nothing is deleted or overwritten without a backup.** The old version is copied to
+   `~/Library/Application Support/DriveSync/Backups/` first – including versions from Drive,
+   which are downloaded for that purpose. If the backup fails, the change is not made. Backups
+   are never deleted automatically.
+4. **Conflicts never lose data.** If a file was changed on both sides, the Drive version wins;
+   your local version is kept as `… (conflict <date>).ext` and offered for upload.
+5. **If a local folder is missing** (e.g. an external disk isn’t connected), syncing that pair
+   stops instead of treating it as “everything was deleted”.
 
-Geänderte Dateien werden ohne Rückfrage abgeglichen – mit Backup der überschriebenen Fassung.
+Changed files are synced without asking – with a backup of the version being overwritten.
 
-## Voraussetzungen
+## Requirements
 
-- macOS 14 (Sonoma) oder neuer
-- Die Xcode Command Line Tools (kostenlos, ca. 1–2 GB). Xcode selbst wird **nicht** benötigt.
-- Ein Google-Konto (privat oder Google Workspace)
-- Ca. 15 Minuten für die einmalige Einrichtung
+- macOS 14 (Sonoma) or later
+- The Xcode Command Line Tools (free, about 1–2 GB). Xcode itself is **not** required.
+- A Google account (personal or Google Workspace)
+- About 15 minutes for the one-time setup
 
 ## Installation
 
-DriveSync wird aus dem Quellcode gebaut. Das klingt aufwendiger, als es ist: Es sind ein paar
-Befehle im Terminal. Öffne dazu die App **Terminal** (Programme → Dienstprogramme → Terminal).
+DriveSync is built from source. That sounds harder than it is: it’s a few commands in the
+Terminal. Open the **Terminal** app (Applications → Utilities → Terminal).
 
-### 1. Entwicklerwerkzeuge installieren
+### 1. Install the developer tools
 
 ```bash
 xcode-select --install
 ```
 
-Es öffnet sich ein Dialog – auf **Installieren** klicken und warten. Kommt die Meldung
-„command line tools are already installed“, ist alles schon da.
+A dialog opens – click **Install** and wait. If you see “command line tools are already
+installed”, you’re all set.
 
-Prüfen:
+Check:
 
 ```bash
 swift --version
 ```
 
-Es sollte eine Swift-Version ab 5.10 erscheinen.
+It should print a Swift version of 5.10 or later.
 
-### 2. DriveSync bauen und installieren
+### 2. Build and install DriveSync
 
 ```bash
 git clone https://github.com/derpixler/DriveSync.git
@@ -103,177 +100,172 @@ cd DriveSync
 ./build.sh --install
 ```
 
-Das dauert beim ersten Mal ca. eine Minute. Danach liegt die App unter
-`~/Applications/DriveSync.app`. Starten:
+The first build takes about a minute. Afterwards the app is at `~/Applications/DriveSync.app`.
+Start it:
 
 ```bash
 open ~/Applications/DriveSync.app
 ```
 
-In der Menüleiste oben rechts erscheint eine Wolke. DriveSync hat kein Dock-Symbol – das ist
-gewollt.
+A cloud icon appears in the menu bar at the top right. DriveSync has no Dock icon – that’s
+intended.
 
-### 3. Google-Zugang anlegen
+### 3. Create Google credentials
 
-DriveSync spricht direkt mit der Google-Drive-API. Dafür braucht jede Installation einen eigenen
-OAuth-Zugang aus der Google Cloud Console. Das ist kostenlos und einmalig.
+DriveSync talks directly to the Google Drive API. Every installation needs its own OAuth client
+from the Google Cloud Console. It’s free and a one-time step.
 
-1. **Projekt anlegen**
-   [console.cloud.google.com](https://console.cloud.google.com) öffnen und mit dem Google-Konto
-   anmelden, dessen Drive abgeglichen werden soll. Oben links auf die Projektauswahl klicken →
-   **Neues Projekt** → Name z. B. `DriveSync` → **Erstellen**. Danach das Projekt oben auswählen.
+1. **Create a project**
+   Open [console.cloud.google.com](https://console.cloud.google.com) and sign in with the Google
+   account whose Drive you want to sync. Click the project picker at the top left →
+   **New project** → name it e.g. `DriveSync` → **Create**. Then select the project at the top.
 
-2. **Drive API aktivieren**
-   Menü → **APIs & Dienste → Bibliothek** → nach „Google Drive API“ suchen → **Aktivieren**.
+2. **Enable the Drive API**
+   Menu → **APIs & Services → Library** → search for “Google Drive API” → **Enable**.
 
-3. **Zustimmungsbildschirm einrichten**
-   Menü → **APIs & Dienste → OAuth-Zustimmungsbildschirm** (heißt teils „Google Auth Platform“)
-   → **Los gehts**:
-   - **App-Name:** `DriveSync`
-   - **Support-E-Mail:** die eigene Adresse
-   - **Zielgruppe:** **Intern**, falls angeboten (nur bei Google-Workspace-Konten), sonst **Extern**
-   - **Kontakt-E-Mail:** die eigene Adresse
-   - Richtlinie bestätigen → **Erstellen**
+3. **Configure the consent screen**
+   Menu → **APIs & Services → OAuth consent screen** (sometimes called “Google Auth Platform”)
+   → **Get started**:
+   - **App name:** `DriveSync`
+   - **User support email:** your own address
+   - **Audience:** **Internal** if offered (Google Workspace accounts only), otherwise **External**
+   - **Contact email:** your own address
+   - Accept the policy → **Create**
 
-   > **Wichtig:** Kein **Logo** hochladen und keine **App-Domain** eintragen. Beides ist optional,
-   > würde aber eine Prüfung durch Google erzwingen.
+   > **Important:** don’t upload a **logo** and don’t enter an **app domain**. Both are optional
+   > but would force a verification by Google.
 
-4. **Nur bei Zielgruppe „Extern“: App veröffentlichen**
-   Unter **Zielgruppe** auf **App veröffentlichen** klicken und bestätigen.
+4. **Only for audience “External”: publish the app**
+   Under **Audience**, click **Publish app** and confirm.
 
-   Warum? Im Status „Testen“ verfallen Googles Anmeldungen nach 7 Tagen, der Abgleich würde dann
-   jede Woche abbrechen. Eine Prüfung durch Google ist für die eigene Nutzung nicht nötig.
+   Why? While in “Testing”, Google sign-ins expire after 7 days and syncing would break every
+   week. A verification by Google is not needed for your own use.
 
-5. **Zugangsdaten erstellen**
-   **Clients** (bzw. **Anmeldedaten → Anmeldedaten erstellen → OAuth-Client-ID**):
-   - **Anwendungstyp:** **Desktop-App**
+5. **Create the credentials**
+   **Clients** (or **Credentials → Create credentials → OAuth client ID**):
+   - **Application type:** **Desktop app**
    - **Name:** `DriveSync`
-   - **Erstellen**
+   - **Create**
 
-   Es erscheinen **Client-ID** und **Clientschlüssel** – beide werden gleich gebraucht. Sie
-   stehen auch in der JSON-Datei, die man dort herunterladen kann (`client_id`,
-   `client_secret`).
+   You get a **Client ID** and a **Client secret** – you’ll need both in a moment. They are also
+   in the JSON file you can download there (`client_id`, `client_secret`).
 
-> Die Zugangsdaten gehören nur dir. Nicht weitergeben und nicht in ein Git-Repository einchecken
-> (`client_secret_*.json` ist in diesem Repository bereits per `.gitignore` ausgeschlossen).
+> These credentials are yours alone. Don’t share them and don’t commit them to a Git repository
+> (`client_secret_*.json` is already excluded in this repository’s `.gitignore`).
 
-### 4. DriveSync einrichten
+### 4. Set up DriveSync
 
-1. Auf die Wolke in der Menüleiste klicken → **Einstellungen …**
-2. Unter **Google-Zugang** Client-ID und Clientschlüssel eintragen → **Bei Google anmelden**.
-3. Im Browser das Google-Konto wählen. Bei der Warnung **„Google hat diese App nicht überprüft“**
-   auf **Erweitert → Weiter zu DriveSync** klicken (das ist deine eigene App) und den Zugriff
-   auf Google Drive **erlauben**.
-4. Unter **Ordnerpaare** auf **Ordnerpaar hinzufügen …** klicken:
-   - **Drive-Ordner:** **Wählen …** → durch den Drive klicken → **„… synchronisieren“**.
-     Ganz oben „Meine Ablage“ zu wählen gleicht den kompletten Drive ab.
-   - **Lokaler Ordner:** **Wählen …** → am besten einen **neuen, leeren Ordner** anlegen.
-   - **Drive prüfen:** wie oft Drive auf Änderungen geprüft wird.
-   - **Übernehmen**, dann **Speichern**.
-5. Optional: **Beim Anmelden am Mac starten** einschalten.
+1. Click the cloud in the menu bar → **Settings …**
+2. Under **Google access**, enter the client ID and client secret → **Sign in with Google**.
+3. In the browser, pick your Google account. When you see **“Google hasn’t verified this app”**,
+   click **Advanced → Go to DriveSync** (it’s your own app) and **allow** access to Google
+   Drive.
+4. Under **Folder pairs**, click **Add folder pair …**:
+   - **Drive folder:** **Choose …** → browse your Drive → **Sync “…”**.
+     Choosing “My Drive” at the very top syncs your entire Drive.
+   - **Local folder:** **Choose …** → ideally create a **new, empty folder**.
+   - **Check Drive:** how often Drive is checked for changes.
+   - **Apply**, then **Save**.
+5. Optional: turn on **Launch at login**.
 
-Der erste Abgleich lädt den Drive-Ordner komplett herunter. Bei großen Ordnern dauert das – der
-Fortschritt steht unten im Einstellungsfenster.
+The first sync downloads the whole Drive folder. For large folders this takes a while – progress
+is shown at the bottom of the settings window.
 
-## Bedienung
+## Usage
 
-### Menüleiste
+### Menu bar
 
-Das Symbol zeigt den Gesamtzustand:
+The icon shows the overall state:
 
-| Symbol | Bedeutung |
+| Icon | Meaning |
 |---|---|
-| Wolke | alles in Ordnung |
-| Kreispfeile | ein Abgleich läuft |
-| Fragezeichen | Entscheidungen offen (siehe „Bitte entscheiden“) |
-| Wolke mit Ausrufezeichen | ein Fehler ist aufgetreten |
+| Cloud | everything is fine |
+| Circular arrows | a sync is running |
+| Question mark | decisions pending (see “Please decide”) |
+| Cloud with exclamation mark | an error occurred |
 
-Im Menü steht jedes Ordnerpaar mit seinem Zustand (✓ aktuell, ⟳ läuft, … wartet,
-? Entscheidung offen, ⚠︎ Fehler, ⏸ pausiert). Im Untermenü eines Paars:
+The menu lists every folder pair with its state (✓ up to date, ⟳ syncing, … queued,
+? decision pending, ⚠︎ error, ⏸ paused). A pair’s submenu shows:
 
-- Status, letzter Abgleich, Fehler, Prüfintervall
-- **Jetzt synchronisieren** – nur dieses Paar
-- **Ordner öffnen** / **Protokoll öffnen**
+- status, last sync, error, check interval
+- **Sync now** – this pair only
+- **Open folder** / **Open log**
 
-Außerdem: **Alle synchronisieren**, **Abgleich abbrechen** (bereits Erledigtes bleibt erhalten),
-**Backups öffnen**, **App-Protokoll öffnen**, **Einstellungen …**.
+Also in the menu: **Sync all**, **Cancel sync** (work already done is kept), **Open backups**,
+**Open app log**, **Settings …**.
 
-### Fenster „Bitte entscheiden“
+### The “Please decide” window
 
-Öffnet sich von selbst, sobald etwas Neues zu entscheiden ist, und ist sonst über das Menü
-erreichbar. Einträge auswählen (oder **Alle auswählen**) und **Bestätigen** oder **Ablehnen**
-klicken. Was du offen lässt, wird beim nächsten Mal wieder gezeigt. Was „Bestätigen“ und
-„Ablehnen“ jeweils bedeuten, steht über jeder Gruppe.
+Opens by itself as soon as there is something new to decide, and is otherwise reachable from the
+menu. Select items (or **Select all**) and click **Confirm** or **Reject**. Anything you leave
+undecided is shown again next time. What “Confirm” and “Reject” mean is shown above each group.
 
-### Ordnerpaare verwalten
+### Managing folder pairs
 
-In den Einstellungen unter **Ordnerpaare**:
+In the settings under **Folder pairs**:
 
-- **Schalter** links: Paar pausieren / fortsetzen
-- **Ändern …**: Drive-Ordner, lokalen Ordner oder Prüfintervall ändern
-- **⊖**: Paar entfernen – beendet nur den Abgleich, es wird **nichts gelöscht**
+- **Switch** on the left: pause / resume a pair
+- **Edit …**: change the Drive folder, the local folder or the check interval
+- **⊖**: remove a pair – this only stops syncing it, **nothing is deleted**
 
-Paare dürfen sich nicht überschneiden: weder derselbe oder ein verschachtelter Drive-Ordner noch
-ineinanderliegende lokale Ordner. Solange „Meine Ablage“ komplett abgeglichen wird, sind daher
-keine weiteren Paare möglich.
+Pairs must not overlap: neither the same or a nested Drive folder nor nested local folders. While
+all of “My Drive” is synced, no further pairs are possible.
 
-## Wie der Abgleich funktioniert
+## How syncing works
 
-DriveSync merkt sich pro Paar, wie beide Seiten beim letzten Abgleich aussahen. Bei jedem Lauf
-vergleicht es beide Seiten mit diesem Stand:
+For each pair, DriveSync remembers what both sides looked like after the last sync. On every run
+it compares both sides with that snapshot:
 
-| Situation | Was passiert |
+| Situation | What happens |
 |---|---|
-| Datei auf dem Mac geändert | hochladen (vorher Backup der Drive-Fassung) |
-| Datei in Drive geändert | herunterladen (vorher Backup der Mac-Fassung) |
-| auf beiden Seiten geändert | Drive gewinnt, Mac-Fassung bleibt als Konflikt-Kopie |
-| neu auf dem Mac | Rückfrage: hochladen? |
-| neu in Drive | herunterladen |
-| auf einer Seite gelöscht | Rückfrage: auch auf der anderen Seite löschen? |
-| umbenannt/verschoben | auf der anderen Seite nachziehen, ohne neu zu übertragen |
+| file changed on the Mac | upload (backup of the Drive version first) |
+| file changed in Drive | download (backup of the Mac version first) |
+| changed on both sides | Drive wins, Mac version kept as a conflict copy |
+| new on the Mac | asks: upload? |
+| new in Drive | download |
+| deleted on one side | asks: delete on the other side too? |
+| renamed/moved | mirrored on the other side without transferring again |
 
-**Auslöser:**
+**Triggers:**
 
-- **Änderungen auf dem Mac** – DriveSync überwacht die lokalen Ordner und gleicht ca. 10 Sekunden
-  nach der letzten Änderung ab. Was während eines laufenden Abgleichs gespeichert wird, kommt
-  direkt danach dran.
-- **Änderungen in Drive** – im Prüfintervall des Paars (Standard: 15 Minuten), beim Start der App
-  und bei jedem Abgleich, den eine lokale Änderung auslöst.
-- **Von Hand** – „Jetzt synchronisieren“ bzw. „Alle synchronisieren“.
+- **Changes on the Mac** – DriveSync watches the local folders and syncs about 10 seconds after
+  the last change. Anything saved while a sync is running is picked up right after it.
+- **Changes in Drive** – on the pair’s check interval (default: 15 minutes), when the app starts,
+  and on every sync triggered by a local change.
+- **Manually** – “Sync now” or “Sync all”.
 
-Paare laufen immer nacheinander, nie gleichzeitig. Downloads laufen mit bis zu 6 Dateien
+Pairs always run one after another, never at the same time. Downloads run up to 6 files in
 parallel.
 
-## Dateien und Speicherorte
+## Files and locations
 
-| Was | Wo |
+| What | Where |
 |---|---|
 | App | `~/Applications/DriveSync.app` |
-| Einstellungen | `~/Library/Application Support/DriveSync/config.json` |
-| Google-Anmeldung (nur für deinen Benutzer lesbar) | `~/Library/Application Support/DriveSync/tokens.json` |
-| Sync-Stand je Paar | `~/Library/Application Support/DriveSync/state*.json` |
-| Backups | `~/Library/Application Support/DriveSync/Backups/<Zeitpunkt>/<Paar>/Mac|Drive/…` |
-| Protokoll je Paar | `~/Library/Logs/DriveSync/<Paar> [<Kennung>].log` |
-| App-Protokoll | `~/Library/Logs/DriveSync.log` |
+| Settings | `~/Library/Application Support/DriveSync/config.json` |
+| Google sign-in (readable by your user only) | `~/Library/Application Support/DriveSync/tokens.json` |
+| Sync snapshot per pair | `~/Library/Application Support/DriveSync/state*.json` |
+| Backups | `~/Library/Application Support/DriveSync/Backups/<time>/<pair>/Mac|Drive/…` |
+| Log per pair | `~/Library/Logs/DriveSync/<pair> [<id>].log` |
+| App log | `~/Library/Logs/DriveSync.log` |
 
-Protokolle werden ab 5 MB rotiert (höchstens zwei Dateien je Protokoll). Backups wachsen mit
-jeder Änderung und werden nie automatisch aufgeräumt – gelegentlich selbst hineinschauen.
+Logs are rotated at 5 MB (at most two files per log). Backups grow with every change and are
+never cleaned up automatically – have a look now and then.
 
-### Kommandozeile
+### Command line
 
-Für Tests und Skripte (bei beendeter App verwenden):
+For testing and scripts (use while the app is not running):
 
 ```bash
-~/Applications/DriveSync.app/Contents/MacOS/DriveSync --sign-in    # Google-Anmeldung
-~/Applications/DriveSync.app/Contents/MacOS/DriveSync --sync-once  # alle aktiven Paare einmal abgleichen
+~/Applications/DriveSync.app/Contents/MacOS/DriveSync --sign-in    # Google sign-in
+~/Applications/DriveSync.app/Contents/MacOS/DriveSync --sync-once  # sync all active pairs once
 ```
 
-`--sync-once` trifft keine Entscheidungen: Löschungen und neue lokale Dateien werden nur als
-„offen“ aufgelistet.
+`--sync-once` makes no decisions: deletions and new local files are only listed as pending.
 
-## Aktualisieren und Deinstallieren
+## Updating and uninstalling
 
-**Aktualisieren:**
+**Update:**
 
 ```bash
 cd DriveSync
@@ -282,73 +274,72 @@ git pull
 open ~/Applications/DriveSync.app
 ```
 
-Einstellungen, Anmeldung und Sync-Stand bleiben erhalten.
+Settings, sign-in and sync state are kept.
 
-**Deinstallieren:**
+**Uninstall:**
 
-1. Menü → **DriveSync beenden**
-2. In den Einstellungen vorher ggf. **Beim Anmelden am Mac starten** ausschalten
-3. Löschen:
+1. If enabled, turn off **Launch at login** in the settings
+2. Menu → **Quit DriveSync**
+3. Delete:
    ```bash
    rm -rf ~/Applications/DriveSync.app
-   rm -rf ~/Library/Application\ Support/DriveSync   # Achtung: enthält auch die Backups
+   rm -rf ~/Library/Application\ Support/DriveSync   # careful: also contains the backups
    rm -rf ~/Library/Logs/DriveSync ~/Library/Logs/DriveSync.log*
    ```
-4. Google-Zugriff widerrufen: [myaccount.google.com/permissions](https://myaccount.google.com/permissions)
+4. Revoke Google access: [myaccount.google.com/permissions](https://myaccount.google.com/permissions)
 
-Deine abgeglichenen Dateien auf dem Mac und in Drive bleiben dabei unberührt.
+Your synced files on the Mac and in Drive are not touched.
 
-## Fehlerbehebung
+## Troubleshooting
 
-| Problem | Lösung |
+| Problem | Solution |
 |---|---|
-| „Zugriff blockiert … App wird gerade getestet“ | Zustimmungsbildschirm → Zielgruppe → **App veröffentlichen** (oder dich als Testnutzer eintragen) |
-| „Anmeldung abgelaufen oder widerrufen“ | App steht noch auf „Testen“ (7-Tage-Grenze) → veröffentlichen, dann neu anmelden |
-| „Für das Hochladen bitte neu anmelden“ | Menü → **Neu bei Google anmelden** (die Anmeldung hat nur Leserechte) |
-| Nichts passiert | Ist das Paar pausiert (⏸)? Protokoll des Paars ansehen |
-| Neue Datei wird nicht hochgeladen | Wartet auf Bestätigung → Menü → **Entscheidung(en) offen …** |
-| „Zielordner fehlt“ | Lokaler Ordner gelöscht/umbenannt oder Laufwerk nicht verbunden |
-| `swift: command not found` | Schritt 1 wiederholen: `xcode-select --install` |
+| “Access blocked … app is being tested” | Consent screen → Audience → **Publish app** (or add yourself as a test user) |
+| “Sign-in expired or revoked” | App is still in “Testing” (7-day limit) → publish it, then sign in again |
+| “Please sign in again to enable uploads” | Menu → **Sign in to Google again** (the current sign-in is read-only) |
+| Nothing happens | Is the pair paused (⏸)? Check the pair’s log |
+| A new file is not uploaded | It’s waiting for approval → menu → **decision(s) pending …** |
+| “Local folder … is missing” | Local folder deleted/renamed or disk not connected |
+| `swift: command not found` | Repeat step 1: `xcode-select --install` |
 
-## Bekannte Grenzen
+## Known limitations
 
-- **Google-Dokumente zurückspielen ist nicht verlustfrei.** Kommentare, Änderungsvorschläge und
-  manche Formatierungen eines Google Docs können verloren gehen, wenn die `.docx`-Fassung vom Mac
-  zurückgespielt wird. Die vorherige Fassung liegt im Backup und im Versionsverlauf von Google.
-- Nicht unterstützt: **„Für mich freigegeben“** und **geteilte Ablagen**, Google Forms, Sites und
-  Verknüpfungen (werden übersprungen).
-- Bei jedem Lauf wird die komplette Ordnerstruktur des Paars in Drive gelesen. Bei sehr großen
-  Ordnern (z. B. „Meine Ablage“ komplett) dauert jeder Lauf entsprechend.
-- Dateien, die gerade noch geschrieben werden (in den letzten 5 Sekunden geändert), werden erst
-  beim nächsten Lauf berücksichtigt.
-- Die App ist nur lokal signiert. Auf einen anderen Mac kopiert, blockiert macOS sie – dort
-  ebenfalls aus dem Quellcode bauen.
+- **Writing back Google documents is lossy.** Comments, suggestions and some formatting of a
+  Google Doc can get lost when the `.docx` version from the Mac is written back. The previous
+  version is in the backup and in Google’s version history.
+- Not supported: **“Shared with me”** and **shared drives**, Google Forms, Sites and shortcuts
+  (they are skipped).
+- Every run reads the pair’s complete folder structure in Drive. For very large folders (e.g. all
+  of “My Drive”) each run takes correspondingly long.
+- Files that are still being written (changed within the last 5 seconds) are picked up on the
+  next run.
+- The app is only signed locally. Copied to another Mac, macOS blocks it – build it from source
+  there as well.
 
-## Datenschutz
+## Privacy
 
-DriveSync spricht ausschließlich mit Google (Anmeldung und Drive-API). Es gibt keinen eigenen
-Server, keine Telemetrie und keine Weitergabe von Daten. Zugangsdaten und Anmeldung liegen nur auf
-deinem Mac.
+DriveSync only talks to Google (sign-in and Drive API). There is no server of its own, no
+telemetry and no sharing of data. Credentials and sign-in stay on your Mac.
 
-Die Berechtigung „Google Drive ansehen, bearbeiten, erstellen und löschen“ gilt technisch für
-deinen ganzen Drive; DriveSync arbeitet aber nur in den Ordnern, die du als Paar eingerichtet hast.
+The permission “See, edit, create and delete all of your Google Drive files” technically covers
+your whole Drive; DriveSync only works in the folders you set up as pairs.
 
-## Entwicklung
+## Development
 
 ```bash
-swift build             # Debug-Build
-./build.sh              # App-Bundle nach build/DriveSync.app
-./build.sh --install    # zusätzlich nach ~/Applications
+swift build             # debug build
+./build.sh              # app bundle in build/DriveSync.app
+./build.sh --install    # also copy to ~/Applications
 ```
 
-| Datei | Inhalt |
+| File | Contents |
 |---|---|
-| `SyncEngine.swift` | Abgleichslogik, Entscheidungen, Backups |
-| `DriveAPI.swift` | Google-Drive-API (lesen, exportieren, hochladen) |
-| `OAuth.swift` | Google-Anmeldung (Loopback + PKCE) |
-| `SyncController.swift` | Warteschlange, Zeitpläne, Dateiüberwachung |
-| `App.swift` | Menü, Einstellungen, Kommandozeile |
-| `DecisionWindow.swift` | Fenster „Bitte entscheiden“ |
-| `DriveFolderPicker.swift` | Drive-Ordnerauswahl |
-| `FolderWatcher.swift` | Überwachung lokaler Ordner (FSEvents) |
-| `Config.swift` | Einstellungen, Pfade, Protokolle |
+| `SyncEngine.swift` | sync logic, decisions, backups |
+| `DriveAPI.swift` | Google Drive API (read, export, upload) |
+| `OAuth.swift` | Google sign-in (loopback + PKCE) |
+| `SyncController.swift` | queue, schedules, folder watching |
+| `App.swift` | menu, settings, command line |
+| `DecisionWindow.swift` | “Please decide” window |
+| `DriveFolderPicker.swift` | Drive folder picker |
+| `FolderWatcher.swift` | watching local folders (FSEvents) |
+| `Config.swift` | settings, paths, logs |
