@@ -59,13 +59,13 @@ struct SyncSummary {
         var parts: [String] = []
         if downloaded > 0 { parts.append("↓ \(downloaded)") }
         if uploaded > 0 { parts.append("↑ \(uploaded)") }
-        if moved > 0 { parts.append("\(moved) verschoben") }
-        if deletedLocal + deletedRemote > 0 { parts.append("\(deletedLocal + deletedRemote) gelöscht") }
-        if conflicts > 0 { parts.append("\(conflicts) Konflikt(e)") }
-        if skipped > 0 { parts.append("\(skipped) übersprungen") }
-        if !pending.isEmpty { parts.append("\(pending.count) Entscheidung(en) offen") }
-        if !errors.isEmpty { parts.append("\(errors.count) Fehler") }
-        return parts.isEmpty ? "Alles aktuell (\(unchanged) Dateien)" : parts.joined(separator: ", ")
+        if moved > 0 { parts.append("\(moved) moved") }
+        if deletedLocal + deletedRemote > 0 { parts.append("\(deletedLocal + deletedRemote) deleted") }
+        if conflicts > 0 { parts.append("\(conflicts) conflict(s)") }
+        if skipped > 0 { parts.append("\(skipped) skipped") }
+        if !pending.isEmpty { parts.append("\(pending.count) decision(s) pending") }
+        if !errors.isEmpty { parts.append("\(errors.count) error(s)") }
+        return parts.isEmpty ? "Up to date (\(unchanged) files)" : parts.joined(separator: ", ")
     }
 }
 
@@ -106,9 +106,9 @@ enum SyncError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notAFolder(let name):
-            return "„\(name)“ ist kein Drive-Ordner."
+            return "“\(name)” is not a Drive folder."
         case .localRootMissing(let path):
-            return "Zielordner \(path) fehlt (Laufwerk nicht verbunden?). Abgleich angehalten, damit nichts in Drive gelöscht wird."
+            return "Local folder \(path) is missing (drive not connected?). Sync stopped so nothing is deleted in Drive."
         }
     }
 }
@@ -230,11 +230,11 @@ final class SyncEngine {
             try fm.createDirectory(at: root, withIntermediateDirectories: true)
         }
 
-        onProgress?("Lese Drive …")
+        onProgress?("Reading Drive …")
         try await readRemote()
         applyRemoteFolderMoves()
 
-        onProgress?("Prüfe lokale Dateien …")
+        onProgress?("Checking local files …")
         let local = scanLocal()
         try await applyLocalFolderMoves(local)
 
@@ -254,7 +254,7 @@ final class SyncEngine {
         createNewRemoteFoldersLocally()
 
         saveState()
-        log("Abgleich fertig (\(pair.displayName)): \(summary.text)")
+        log("Sync finished (\(pair.displayName)): \(summary.text)")
         return summary
     }
 
@@ -279,7 +279,7 @@ final class SyncEngine {
         while !pending.isEmpty {
             try Task.checkCancellation()
             let folder = pending.removeFirst()
-            onProgress?("Lese Drive … (\(remote.folders.count) Ordner, \(remote.files.count) Dateien)")
+            onProgress?("Reading Drive … (\(remote.folders.count) folders, \(remote.files.count) files)")
             var usedNames: Set<String> = []
             for file in try await api.children(of: folder.id).sorted(by: { $0.id < $1.id }) {
                 if file.mimeType == folderMimeType {
@@ -345,7 +345,7 @@ final class SyncEngine {
                     try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try fm.moveItem(at: from, to: to)
                     summary.moved += 1
-                    log("Ordner verschoben (Drive): \(tracked.path) → \(now.path)")
+                    log("Folder moved (Drive): \(tracked.path) → \(now.path)")
                 } catch {
                     record(tracked.path, error)
                     continue
@@ -377,7 +377,7 @@ final class SyncEngine {
                 remote.rewrite(from: current.path, to: moved.path)
                 rewriteState(from: tracked.path, to: moved.path)
                 summary.moved += 1
-                log("Ordner verschoben (lokal): \(tracked.path) → \(moved.path)")
+                log("Folder moved (local): \(tracked.path) → \(moved.path)")
             } catch {
                 record(tracked.path, error)
             }
@@ -444,12 +444,12 @@ final class SyncEngine {
                         try fm.trashItem(at: url(localItem.path), resultingItemURL: nil)
                         state.entries[id] = nil
                         summary.deletedLocal += 1
-                        log("Lokal in den Papierkorb (in Drive gelöscht, bestätigt): \(localItem.path)")
+                        log("Moved to Trash on the Mac (deleted in Drive, confirmed): \(localItem.path)")
                     } else if options.rejected.contains(decision.id) {
                         state.entries[id] = nil
                         untracked[localItem.path.lowercased()] = localItem
                         forcedUploads.insert(localItem.path.lowercased())
-                        log("Wird wieder nach Drive hochgeladen: \(localItem.path)")
+                        log("Will be uploaded to Drive again: \(localItem.path)")
                     } else {
                         summary.pending.append(decision)  // keep entry, ask again next run
                     }
@@ -475,7 +475,7 @@ final class SyncEngine {
                         try fm.moveItem(at: url(currentPath), to: target)
                         currentPath = remoteFile.path
                         summary.moved += 1
-                        log("Verschoben (Drive): \(entry.path) → \(remoteFile.path)")
+                        log("Moved (Drive): \(entry.path) → \(remoteFile.path)")
                     }
                 }
 
@@ -484,7 +484,7 @@ final class SyncEngine {
                     try fm.moveItem(at: url(currentPath), to: url(conflictPath))
                     if let item = localItemAt(conflictPath) { untracked[conflictPath.lowercased()] = item }
                     summary.conflicts += 1
-                    log("Konflikt: \(currentPath) – lokale Fassung als \(lastComponent(conflictPath)) behalten")
+                    log("Conflict: \(currentPath) – local version kept as \(lastComponent(conflictPath))")
                     try await download(id)
                 } else if remoteChanged {
                     try await download(id)
@@ -563,9 +563,9 @@ final class SyncEngine {
                     state.entries[id] = .init(path: remoteFile.path, modifiedTime: remoteFile.file.modifiedTime ?? "")
                     refreshEntry(id, path: remoteFile.path)
                     summary.downloaded += 1
-                    log("Geladen: \(remoteFile.path)")
+                    log("Downloaded: \(remoteFile.path)")
                 }
-                onProgress?("Lade \(finished)/\(jobs.count): \(remoteFile.file.name)")
+                onProgress?("Downloading \(finished)/\(jobs.count): \(remoteFile.file.name)")
                 // Keep progress if the run is interrupted; the next run continues from here.
                 if finished % 25 == 0 { try? JSONStore.save(state, to: Paths.state(for: pair.id)) }
                 startNext()
@@ -580,7 +580,7 @@ final class SyncEngine {
             let decision = makeDecision(.upload, key: key, path: item.path)
             if options.rejected.contains(decision.id) {
                 state.ignored.insert(key)
-                log("Bleibt nur lokal: \(item.path)")
+                log("Kept local only: \(item.path)")
                 continue
             }
             guard forcedUploads.contains(key) || options.approved.contains(decision.id) else {
@@ -588,7 +588,7 @@ final class SyncEngine {
                 continue
             }
             do {
-                onProgress?("Lade hoch: \(lastComponent(item.path))")
+                onProgress?("Uploading: \(lastComponent(item.path))")
                 let parentId = try await ensureRemoteFolder(parentPath(item.path))
                 let file = try await api.upload(fileAt: url(item.path), name: lastComponent(item.path),
                                                 parentId: parentId, existingId: nil)
@@ -596,7 +596,7 @@ final class SyncEngine {
                 state.entries[file.id] = .init(path: item.path, modifiedTime: file.modifiedTime ?? "")
                 refreshEntry(file.id, path: item.path)
                 summary.uploaded += 1
-                log("Hochgeladen (neu): \(item.path)")
+                log("Uploaded (new): \(item.path)")
             } catch {
                 record(item.path, error)
             }
@@ -621,7 +621,7 @@ final class SyncEngine {
                 if options.approved.contains(decision.id) {
                     try fm.trashItem(at: dir, resultingItemURL: nil)
                     state.folders[id] = nil
-                    log("Leeren Ordner auf dem Mac entfernt (bestätigt): \(folder.path)")
+                    log("Removed empty folder on the Mac (confirmed): \(folder.path)")
                 } else if options.rejected.contains(decision.id) {
                     state.folders[id] = nil
                     _ = try await ensureRemoteFolder(folder.path)
@@ -651,7 +651,7 @@ final class SyncEngine {
                     _ = try await ensureRemoteFolder(dir.path)
                 } else if options.rejected.contains(decision.id) {
                     state.ignored.insert(key)
-                    log("Ordner bleibt nur lokal: \(dir.path)")
+                    log("Folder kept local only: \(dir.path)")
                 } else {
                     summary.pending.append(decision)
                 }
@@ -678,10 +678,10 @@ final class SyncEngine {
                     remote.files[id] = nil
                     state.entries[id] = nil
                     summary.deletedRemote += 1
-                    log("In Drive in den Papierkorb (lokal gelöscht, bestätigt): \(remoteFile.path)")
+                    log("Moved to Trash in Drive (deleted on the Mac, confirmed): \(remoteFile.path)")
                 } else if options.rejected.contains(decision.id) {
                     try await download(id)
-                    log("Lokal wiederhergestellt: \(remoteFile.path)")
+                    log("Restored on the Mac: \(remoteFile.path)")
                 } else {
                     summary.pending.append(decision)
                 }
@@ -701,7 +701,7 @@ final class SyncEngine {
                     try await api.trash(id)
                     remote.removeFolder(id: id)
                     state.folders[id] = nil
-                    log("Leeren Ordner in Drive in den Papierkorb (bestätigt): \(folder.path)")
+                    log("Moved empty folder to Trash in Drive (confirmed): \(folder.path)")
                 } else if options.rejected.contains(decision.id) {
                     try fm.createDirectory(at: url(folder.path), withIntermediateDirectories: true)
                 } else {
@@ -740,12 +740,12 @@ final class SyncEngine {
 
     private func download(_ id: String) async throws {
         guard let remoteFile = remote.files[id] else { return }
-        onProgress?("Lade: \(remoteFile.file.name)")
+        onProgress?("Downloading: \(remoteFile.file.name)")
         try await fetch(remoteFile)
         state.entries[id] = .init(path: remoteFile.path, modifiedTime: remoteFile.file.modifiedTime ?? "")
         refreshEntry(id, path: remoteFile.path)
         summary.downloaded += 1
-        log("Geladen: \(remoteFile.path)")
+        log("Downloaded: \(remoteFile.path)")
     }
 
     /// Network + disk only, no bookkeeping – safe to run concurrently.
@@ -759,14 +759,14 @@ final class SyncEngine {
     }
 
     private func uploadChanges(_ id: String, localPath: String) async throws {
-        onProgress?("Lade hoch: \(lastComponent(localPath))")
+        onProgress?("Uploading: \(lastComponent(localPath))")
         if let remoteFile = remote.files[id] { try await backupRemote(remoteFile) }
         let file = try await api.upload(fileAt: url(localPath), name: nil, parentId: nil, existingId: id)
         remote.files[id]?.file = file
         state.entries[id]?.modifiedTime = file.modifiedTime ?? ""
         refreshEntry(id, path: localPath)
         summary.uploaded += 1
-        log("Hochgeladen (geändert): \(localPath)")
+        log("Uploaded (changed): \(localPath)")
     }
 
     private func moveRemoteFile(_ id: String, to newPath: String) async throws {
@@ -784,7 +784,7 @@ final class SyncEngine {
         remote.files[id] = .init(file: file, path: newPath, parentId: newParent)
         state.entries[id]?.path = newPath
         summary.moved += 1
-        log("Verschoben (lokal): \(remoteFile.path) → \(newPath)")
+        log("Moved (local): \(remoteFile.path) → \(newPath)")
     }
 
     /// Returns the Drive ID for a local folder path, creating missing folders in Drive.
@@ -795,7 +795,7 @@ final class SyncEngine {
         let folder = try await api.createFolder(name: lastComponent(path), parentId: parentId)
         remote.addFolder(id: folder.id, path: path, parentId: parentId)
         state.folders[folder.id] = .init(path: path, localInode: localItemAt(path)?.inode)
-        log("Ordner in Drive angelegt: \(path)")
+        log("Created folder in Drive: \(path)")
         return folder.id
     }
 
@@ -932,7 +932,7 @@ final class SyncEngine {
 
     private func record(_ path: String, _ error: Error) {
         summary.errors.append("\(path): \(error.localizedDescription)")
-        log("FEHLER \(path): \(error.localizedDescription)")
+        log("ERROR \(path): \(error.localizedDescription)")
     }
 
     // MARK: Names

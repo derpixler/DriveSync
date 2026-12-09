@@ -24,11 +24,11 @@ enum OAuthError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notSignedIn: return "Nicht bei Google angemeldet."
-        case .authorizationDenied(let e): return "Google-Anmeldung abgelehnt: \(e)"
-        case .stateMismatch: return "Antwort der Google-Anmeldung passt nicht zur Anfrage."
-        case .timeout: return "Google-Anmeldung nicht innerhalb von 5 Minuten abgeschlossen."
-        case .tokenEndpoint(let e): return "Google-Token-Fehler: \(e)"
+        case .notSignedIn: return "Not signed in to Google."
+        case .authorizationDenied(let e): return "Google sign-in denied: \(e)"
+        case .stateMismatch: return "Google sign-in response does not match the request."
+        case .timeout: return "Google sign-in was not completed within 5 minutes."
+        case .tokenEndpoint(let e): return "Google token error: \(e)"
         }
     }
 }
@@ -70,7 +70,7 @@ final class OAuth {
         let params = try await receiver.waitForRequest(timeout: 300)
         if let error = params["error"] { throw OAuthError.authorizationDenied(error) }
         guard params["state"] == state else { throw OAuthError.stateMismatch }
-        guard let code = params["code"] else { throw OAuthError.authorizationDenied("kein Code erhalten") }
+        guard let code = params["code"] else { throw OAuthError.authorizationDenied("no code received") }
 
         let json = try await tokenRequest([
             "code": code,
@@ -82,13 +82,13 @@ final class OAuth {
         ])
         guard let access = json["access_token"] as? String,
               let refresh = json["refresh_token"] as? String else {
-            throw OAuthError.tokenEndpoint("Antwort ohne Access- oder Refresh-Token")
+            throw OAuthError.tokenEndpoint("response without access or refresh token")
         }
         let tokens = Tokens(accessToken: access, refreshToken: refresh,
                             expiresAt: Date().addingTimeInterval((json["expires_in"] as? Double) ?? 3600),
                             scope: json["scope"] as? String)
         try JSONStore.save(tokens, to: Paths.tokens, isPrivate: true)
-        Log.write("Bei Google angemeldet.")
+        Log.write("Signed in to Google.")
     }
 
     func validAccessToken() async throws -> String {
@@ -102,7 +102,7 @@ final class OAuth {
             "grant_type": "refresh_token",
         ])
         guard let access = json["access_token"] as? String else {
-            throw OAuthError.tokenEndpoint("Antwort ohne Access-Token")
+            throw OAuthError.tokenEndpoint("response without access token")
         }
         tokens.accessToken = access
         tokens.expiresAt = Date().addingTimeInterval((json["expires_in"] as? Double) ?? 3600)
@@ -122,7 +122,7 @@ final class OAuth {
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             let error = json["error"] as? String ?? ""
             if error == "invalid_grant" {
-                throw OAuthError.tokenEndpoint("Anmeldung abgelaufen oder widerrufen – bitte neu anmelden.")
+                throw OAuthError.tokenEndpoint("Sign-in expired or revoked – please sign in again.")
             }
             throw OAuthError.tokenEndpoint(json["error_description"] as? String ?? error)
         }
@@ -227,8 +227,8 @@ final class LoopbackReceiver {
                 return
             }
             let message = params["error"] == nil
-                ? "Anmeldung abgeschlossen. Du kannst dieses Fenster schließen."
-                : "Anmeldung abgebrochen."
+                ? "Signed in. You can close this window."
+                : "Sign-in cancelled."
             Self.respond(connection, status: "200 OK", body: """
                 <html><head><meta charset="utf-8"></head>
                 <body style="font-family:-apple-system;padding:40px"><h2>DriveSync</h2><p>\(message)</p></body></html>

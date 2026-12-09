@@ -25,21 +25,21 @@ enum CLI {
                 switch command {
                 case "--sign-in":
                     try await OAuth(config: config).signIn()
-                    print("Angemeldet.")
+                    print("Signed in.")
                 case "--sync-once":
                     for pair in config.pairs where pair.enabled {
                         let summary = try await SyncEngine(config: config, pair: pair).run()
                         print("\(pair.displayName): \(summary.text)")
                         summary.errors.forEach { print("  \($0)") }
-                        summary.pending.forEach { print("  offen: \($0.kind.rawValue) \($0.path)") }
+                        summary.pending.forEach { print("  pending: \($0.kind.rawValue) \($0.path)") }
                         if !summary.errors.isEmpty { exitCode = 2 }
                     }
                 default:
-                    print("Verwendung: DriveSync [--sign-in | --sync-once]")
+                    print("Usage: DriveSync [--sign-in | --sync-once]")
                     exitCode = 64
                 }
             } catch {
-                print("Fehler: \(error.localizedDescription)")
+                print("Error: \(error.localizedDescription)")
                 exitCode = 1
             }
             done.signal()
@@ -75,47 +75,47 @@ struct MenuContent: View {
     var body: some View {
         Text(controller.status)
         if !controller.pending.isEmpty {
-            Button("\(controller.pending.count) Entscheidung(en) offen …") { DecisionWindow.show(controller) }
+            Button("\(controller.pending.count) decision(s) pending …") { DecisionWindow.show(controller) }
         }
         if controller.needsWriteAccess {
-            Text("Für das Hochladen braucht DriveSync Schreibrechte.")
-            Button("Neu bei Google anmelden") { Task { await controller.signIn() } }
+            Text("DriveSync needs write access to upload.")
+            Button("Sign in to Google again") { Task { await controller.signIn() } }
         }
         Divider()
         ForEach(controller.config.pairs) { pair in
             Menu(title(for: pair)) {
                 let info = controller.pairStatus[pair.id]
-                Text(info?.text ?? "Noch nicht abgeglichen")
+                Text(info?.text ?? "Not synced yet")
                 if let date = info?.lastSync {
-                    Text("Zuletzt: \(date.formatted(date: .abbreviated, time: .shortened))")
+                    Text("Last sync: \(date.formatted(date: .abbreviated, time: .shortened))")
                 }
                 if let error = info?.lastError { Text("⚠︎ \(error)") }
-                Text("Drive prüfen: \(SyncPair.intervalLabel(pair.effectiveInterval(default: controller.config.intervalMinutes)))")
+                Text("Check Drive: \(SyncPair.intervalLabel(pair.effectiveInterval(default: controller.config.intervalMinutes)))")
                 Divider()
-                Button("Jetzt synchronisieren") { controller.sync(pairIds: [pair.id]) }
+                Button("Sync now") { controller.sync(pairIds: [pair.id]) }
                     .disabled(controller.runningPairId == pair.id || controller.queuedPairIds.contains(pair.id))
-                Button("Ordner öffnen") { NSWorkspace.shared.open(URL(fileURLWithPath: pair.localPath)) }
-                Button("Protokoll öffnen") { NSWorkspace.shared.open(Paths.log(for: pair)) }
+                Button("Open folder") { NSWorkspace.shared.open(URL(fileURLWithPath: pair.localPath)) }
+                Button("Open log") { NSWorkspace.shared.open(Paths.log(for: pair)) }
                     .disabled(!FileManager.default.fileExists(atPath: Paths.log(for: pair).path))
             }
         }
         Divider()
-        Button("Alle synchronisieren") { controller.sync() }
+        Button("Sync all") { controller.sync() }
         if controller.isSyncing {
-            Button("Abgleich abbrechen") { controller.cancelSync() }
+            Button("Cancel sync") { controller.cancelSync() }
         }
         Divider()
-        Button("App-Protokoll öffnen") { NSWorkspace.shared.open(Paths.log) }
-        Button("Backups öffnen") {
+        Button("Open app log") { NSWorkspace.shared.open(Paths.log) }
+        Button("Open backups") {
             try? FileManager.default.createDirectory(at: Paths.backups, withIntermediateDirectories: true)
             NSWorkspace.shared.open(Paths.backups)
         }
-        Button("Einstellungen …") {
+        Button("Settings …") {
             openWindow(id: "settings")
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("DriveSync beenden") { NSApp.terminate(nil) }
+        Button("Quit DriveSync") { NSApp.terminate(nil) }
     }
 
     private func title(for pair: SyncPair) -> String {
@@ -141,20 +141,20 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Google-Zugang") {
-                TextField("OAuth-Client-ID", text: $draft.clientId)
-                SecureField("OAuth-Client-Secret", text: $draft.clientSecret)
+            Section("Google access") {
+                TextField("OAuth client ID", text: $draft.clientId)
+                SecureField("OAuth client secret", text: $draft.clientSecret)
                 HStack {
-                    Text(controller.needsWriteAccess ? "Nur Lesezugriff – bitte neu anmelden"
-                         : controller.signedIn ? "Angemeldet" : "Nicht angemeldet")
+                    Text(controller.needsWriteAccess ? "Read-only access – please sign in again"
+                         : controller.signedIn ? "Signed in" : "Not signed in")
                         .foregroundStyle(controller.needsWriteAccess ? .orange : controller.signedIn ? .green : .secondary)
                     Spacer()
                     if controller.needsWriteAccess {
-                        Button("Neu anmelden") { Task { await controller.signIn() } }
+                        Button("Sign in again") { Task { await controller.signIn() } }
                     } else if controller.signedIn {
-                        Button("Abmelden") { controller.signOut() }
+                        Button("Sign out") { controller.signOut() }
                     } else {
-                        Button("Bei Google anmelden") {
+                        Button("Sign in with Google") {
                             controller.save(draft)
                             Task { await controller.signIn() }
                         }
@@ -167,39 +167,39 @@ struct SettingsView: View {
                 ForEach($draft.pairs) { $pair in
                     HStack(alignment: .top) {
                         Toggle("", isOn: $pair.enabled).labelsHidden()
-                            .help("Pausieren / fortsetzen")
+                            .help("Pause / resume")
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pair.remoteFolderName ?? pair.remoteFolderId).lineLimit(1).truncationMode(.head)
                             Text("↔ \(pair.localPath)").font(.caption).foregroundStyle(.secondary)
                                 .lineLimit(1).truncationMode(.head)
-                            Text("Drive prüfen: \(SyncPair.intervalLabel(pair.effectiveInterval(default: draft.intervalMinutes)))"
-                                 + (pair.intervalMinutes == nil ? " (Standard)" : ""))
+                            Text("Check Drive: \(SyncPair.intervalLabel(pair.effectiveInterval(default: draft.intervalMinutes)))"
+                                 + (pair.intervalMinutes == nil ? " (default)" : ""))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         .opacity(pair.enabled ? 1 : 0.5)
                         Spacer()
-                        Button("Ändern …") { editingPair = pair }
+                        Button("Edit …") { editingPair = pair }
                         Button(role: .destructive) {
                             draft.pairs.removeAll { $0.id == pair.id }
                         } label: { Image(systemName: "minus.circle") }
                             .buttonStyle(.borderless)
-                            .help("Paar entfernen (Dateien bleiben überall erhalten)")
+                            .help("Remove pair (files are kept on both sides)")
                     }
                 }
-                Button("Ordnerpaar hinzufügen …") {
+                Button("Add folder pair …") {
                     editingPair = SyncPair(remoteFolderId: "", localPath: "")
                 }
                 .disabled(!controller.signedIn)
             } header: {
-                Text("Ordnerpaare (Drive ↔ Mac)")
+                Text("Folder pairs (Drive ↔ Mac)")
             } footer: {
-                Text("Ein Paar entfernen beendet nur den Abgleich – es wird nichts gelöscht.")
+                Text("Removing a pair only stops syncing it – nothing is deleted.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Allgemein") {
-                Stepper("Standard: Drive alle \(draft.intervalMinutes) Minuten prüfen", value: $draft.intervalMinutes, in: 5...240, step: 5)
-                Toggle("Beim Anmelden am Mac starten", isOn: $launchAtLogin)
+            Section("General") {
+                Stepper("Default: check Drive every \(draft.intervalMinutes) minutes", value: $draft.intervalMinutes, in: 5...240, step: 5)
+                Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
                 if let loginItemError {
                     Text(loginItemError).foregroundStyle(.red).font(.caption)
@@ -207,7 +207,7 @@ struct SettingsView: View {
             }
 
             if let error = controller.lastError {
-                Section("Letzter Fehler") {
+                Section("Last error") {
                     Text(error).foregroundStyle(.red).textSelection(.enabled)
                 }
             }
@@ -217,9 +217,9 @@ struct SettingsView: View {
                     ProgressLine(progress: controller.progress, fallback: controller.status)
                     Spacer()
                     if controller.isSyncing {
-                        Button("Abgleich abbrechen") { controller.cancelSync() }
+                        Button("Cancel sync") { controller.cancelSync() }
                     }
-                    Button("Speichern") {
+                    Button("Save") {
                         controller.save(draft)
                         controller.sync()
                     }
@@ -227,7 +227,7 @@ struct SettingsView: View {
                     .disabled(draft == controller.config)
                 }
                 if controller.isSyncing {
-                    Text("Es läuft gerade ein Abgleich. Gespeicherte Änderungen gelten ab dem nächsten Durchlauf, der direkt danach startet.")
+                    Text("A sync is running. Saved changes apply from the next run, which starts right after it.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -251,7 +251,7 @@ struct SettingsView: View {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             loginItemError = nil
         } catch {
-            loginItemError = "Autostart nicht geändert: \(error.localizedDescription)"
+            loginItemError = "Launch at login not changed: \(error.localizedDescription)"
         }
     }
 }
@@ -277,44 +277,44 @@ struct PairEditor: View {
     @State private var showDrivePicker = false
 
     private var problem: String? {
-        if pair.remoteFolderId.isEmpty { return "Bitte einen Drive-Ordner wählen." }
-        if pair.localPath.isEmpty { return "Bitte einen lokalen Ordner wählen." }
+        if pair.remoteFolderId.isEmpty { return "Please choose a Drive folder." }
+        if pair.localPath.isEmpty { return "Please choose a local folder." }
         return config.conflict(for: pair)
     }
 
     var body: some View {
         Form {
-            LabeledContent("Drive-Ordner") {
+            LabeledContent("Drive folder") {
                 HStack {
                     Text(pair.remoteFolderName ?? (pair.remoteFolderId.isEmpty ? "–" : pair.remoteFolderId))
                         .lineLimit(1).truncationMode(.head)
-                    Button("Wählen …") { showDrivePicker = true }
+                    Button("Choose …") { showDrivePicker = true }
                 }
             }
-            LabeledContent("Lokaler Ordner") {
+            LabeledContent("Local folder") {
                 HStack {
                     Text(pair.localPath.isEmpty ? "–" : pair.localPath).lineLimit(1).truncationMode(.head)
-                    Button("Wählen …", action: chooseLocalFolder)
+                    Button("Choose …", action: chooseLocalFolder)
                 }
             }
-            Picker("Drive prüfen", selection: $pair.intervalMinutes) {
-                Text("Standard (\(SyncPair.intervalLabel(config.intervalMinutes)))").tag(Int?.none)
+            Picker("Check Drive", selection: $pair.intervalMinutes) {
+                Text("Default (\(SyncPair.intervalLabel(config.intervalMinutes)))").tag(Int?.none)
                 ForEach([5, 15, 30, 60, 240], id: \.self) { minutes in
                     Text(SyncPair.intervalLabel(minutes)).tag(Int?(minutes))
                 }
-                Text("Nur manuell").tag(Int?(0))
+                Text("Manual only").tag(Int?(0))
             }
-            Text("Lokale Änderungen werden unabhängig davon etwa 10 Sekunden nach dem Speichern abgeglichen – außer bei „Nur manuell“ nicht automatisch nach Drive geprüft.")
+            Text("Local changes are synced about 10 seconds after saving regardless. With “Manual only”, Drive is not checked automatically.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("Tipp: Für einen Drive-Ordner, der neu abgeglichen wird, am besten einen neuen, leeren lokalen Ordner wählen.")
+            Text("Tip: for a Drive folder that is synced for the first time, best choose a new, empty local folder.")
                 .font(.caption).foregroundStyle(.secondary)
             if let problem {
                 Text(problem).font(.caption).foregroundStyle(.orange)
             }
             HStack {
-                Button("Abbrechen") { dismiss() }
+                Button("Cancel") { dismiss() }
                 Spacer()
-                Button("Übernehmen") {
+                Button("Apply") {
                     onSave(pair)
                     dismiss()
                 }
@@ -339,7 +339,7 @@ struct PairEditor: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Auswählen"
+        panel.prompt = "Choose"
         if !pair.localPath.isEmpty {
             panel.directoryURL = URL(fileURLWithPath: pair.localPath).deletingLastPathComponent()
         }

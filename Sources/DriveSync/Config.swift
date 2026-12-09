@@ -5,7 +5,7 @@ struct SyncPair: Codable, Equatable, Identifiable {
     /// "default" for the pair migrated from single-folder configs (keeps using state.json).
     var id: String = UUID().uuidString
     var remoteFolderId: String
-    /// Display path of the Drive folder, e.g. "Meine Ablage › Projekte".
+    /// Display path of the Drive folder, e.g. "My Drive › Projects".
     var remoteFolderName: String?
     var localPath: String
     var enabled = true
@@ -16,10 +16,10 @@ struct SyncPair: Codable, Equatable, Identifiable {
 
     static func intervalLabel(_ minutes: Int) -> String {
         switch minutes {
-        case 0: return "nur manuell"
-        case ..<60: return "alle \(minutes) Min."
-        case 60: return "stündlich"
-        default: return "alle \(minutes / 60) Std."
+        case 0: return "manual only"
+        case ..<60: return "every \(minutes) min"
+        case 60: return "hourly"
+        default: return "every \(minutes / 60) h"
         }
     }
 
@@ -48,15 +48,17 @@ struct AppConfig: Codable, Equatable {
             let a = (candidate.localPath as NSString).standardizingPath + "/"
             let b = (other.localPath as NSString).standardizingPath + "/"
             if a.hasPrefix(b) || b.hasPrefix(a) {
-                return "Der lokale Ordner überschneidet sich mit „\(other.displayName)“ (\(other.localPath))."
+                return "The local folder overlaps with “\(other.displayName)” (\(other.localPath))."
             }
             if candidate.remoteFolderId == other.remoteFolderId {
-                return "Dieser Drive-Ordner wird schon mit \(other.localPath) abgeglichen."
+                return "This Drive folder is already synced with \(other.localPath)."
             }
             if let x = candidate.remoteFolderName, let y = other.remoteFolderName {
-                let p = x + " › ", q = y + " › "
+                // Compare below the root ("My Drive" / older "Meine Ablage" are the same folder).
+                let below = { (name: String) in name.components(separatedBy: " › ").dropFirst().joined(separator: " › ") }
+                let p = below(x) + " › ", q = below(y) + " › "
                 if p.hasPrefix(q) || q.hasPrefix(p) {
-                    return "Der Drive-Ordner liegt in bzw. über „\(other.displayName)“, das schon abgeglichen wird."
+                    return "The Drive folder is inside or above “\(other.displayName)”, which is already synced."
                 }
             }
         }

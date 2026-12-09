@@ -26,8 +26,8 @@ enum DriveError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .http(let code, let message): return "Drive-API \(code): \(message)"
-        case .missingUploadLocation: return "Drive hat keine Upload-Adresse geliefert."
+        case .http(let code, let message): return "Drive API \(code): \(message)"
+        case .missingUploadLocation: return "Drive did not return an upload URL."
         }
     }
 }

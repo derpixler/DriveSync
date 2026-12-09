@@ -11,7 +11,7 @@ struct DriveFolderPicker: View {
     let onSelect: (_ id: String, _ displayPath: String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var path: [Crumb] = [Crumb(id: "root", name: "Meine Ablage")]
+    @State private var path: [Crumb] = [Crumb(id: "root", name: "My Drive")]
     @State private var folders: [DriveFile] = []
     @State private var isLoading = false
     @State private var error: String?
@@ -50,20 +50,20 @@ struct DriveFolderPicker: View {
                 } else if let error {
                     Text(error).foregroundStyle(.red).padding()
                 } else if folders.isEmpty {
-                    Text("Keine Unterordner").foregroundStyle(.secondary)
+                    Text("No subfolders").foregroundStyle(.secondary)
                 }
             }
 
             Text(path.count == 1
-                 ? "„Meine Ablage“ wählen synchronisiert deinen kompletten Drive (ohne „Für mich freigegeben“)."
-                 : "Tipp: Für einen anderen Drive-Ordner am besten auch einen neuen, leeren Zielordner wählen.")
+                 ? "Choosing “My Drive” syncs your entire Drive (without “Shared with me”)."
+                 : "Tip: for a different Drive folder, best also choose a new, empty local folder.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             HStack {
-                Button("Abbrechen") { dismiss() }
+                Button("Cancel") { dismiss() }
                 Spacer()
-                Button("„\(current.name)“ synchronisieren") {
+                Button("Sync “\(current.name)”") {
                     onSelect(current.id, displayPath)
                     dismiss()
                 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Fine-grained progress ("Lade 12/279 …"). Kept out of `SyncController` on purpose: the menu
+/// Fine-grained progress ("Downloading 12/279 …"). Kept out of `SyncController` on purpose: the menu
 /// observes the controller and is rebuilt on every change, which makes open submenus flicker.
 @MainActor
 final class SyncProgress: ObservableObject {
@@ -9,14 +9,14 @@ final class SyncProgress: ObservableObject {
 
 /// What the menu shows for one folder pair.
 struct PairStatus {
-    var text = "Noch nicht abgeglichen"
+    var text = "Not synced yet"
     var lastSync: Date?
     var lastError: String?
     var pending: [PendingDecision] = []
 }
 
 /// Runs folder pairs one at a time from a queue. Pairs are queued by their own timer,
-/// by local file changes, by the user ("Jetzt synchronisieren") or by decisions.
+/// by local file changes, by the user ("Sync now") or by decisions.
 @MainActor
 final class SyncController: ObservableObject {
     @Published private(set) var config: AppConfig
@@ -26,7 +26,7 @@ final class SyncController: ObservableObject {
     @Published private(set) var pairStatus: [String: PairStatus] = [:]
     @Published private(set) var runningPairId: String?
     @Published private(set) var queuedPairIds: [String] = []
-    @Published private(set) var status = "Bereit"
+    @Published private(set) var status = "Ready"
     /// Per-file progress for the settings window – not used by the menu.
     let progress = SyncProgress()
 
@@ -61,20 +61,20 @@ final class SyncController: ObservableObject {
         do {
             try JSONStore.save(newConfig, to: Paths.config, isPrivate: true)
         } catch {
-            status = "Einstellungen nicht gespeichert: \(error.localizedDescription)"
+            status = "Settings not saved: \(error.localizedDescription)"
         }
         watchLocalFolders()
     }
 
     func signIn() async {
-        status = "Warte auf Google-Anmeldung im Browser …"
+        status = "Waiting for Google sign-in in the browser …"
         do {
             try await OAuth(config: config).signIn()
             refreshSignInState()
-            status = "Angemeldet"
+            status = "Signed in"
             sync()
         } catch {
-            status = "Anmeldung fehlgeschlagen: \(error.localizedDescription)"
+            status = "Sign-in failed: \(error.localizedDescription)"
         }
     }
 
@@ -88,9 +88,9 @@ final class SyncController: ObservableObject {
     /// Queues the given pairs (default: all enabled ones). Decisions in `options` are merged
     /// into an already queued run of the same pair.
     func sync(pairIds: [String]? = nil, options: SyncEngine.Options = .init()) {
-        guard config.isComplete else { status = "Noch nicht eingerichtet"; return }
-        guard signedIn else { status = "Nicht angemeldet"; return }
-        guard !needsWriteAccess else { status = "Für das Hochladen bitte neu anmelden"; return }
+        guard config.isComplete else { status = "Not set up yet"; return }
+        guard signedIn else { status = "Not signed in"; return }
+        guard !needsWriteAccess else { status = "Please sign in again to enable uploads"; return }
 
         let ids = pairIds ?? config.pairs.filter(\.enabled).map(\.id)
         for id in ids where config.pairs.contains(where: { $0.id == id }) {
@@ -117,7 +117,7 @@ final class SyncController: ObservableObject {
         queuedPairIds.removeAll()
         queuedOptions.removeAll()
         currentRun?.cancel()
-        status = "Wird abgebrochen …"
+        status = "Cancelling …"
     }
 
     private func startWorker() {
@@ -138,37 +138,37 @@ final class SyncController: ObservableObject {
             await run.value
             currentRun = nil
         }
-        status = "Bereit"
+        status = "Ready"
     }
 
     private func run(_ pair: SyncPair, options: SyncEngine.Options) async {
         runningPairId = pair.id
         lastStarted[pair.id] = Date()
         var pairState = pairStatus[pair.id] ?? PairStatus()
-        status = "⟳ \(pair.displayName) wird abgeglichen …"
+        status = "⟳ Syncing \(pair.displayName) …"
 
         let engine = SyncEngine(config: config, pair: pair, options: options)
-        progress.text = "\(pair.displayName): Synchronisiere …"
+        progress.text = "\(pair.displayName): Syncing …"
         engine.onProgress = { [weak self] message in
             Task { @MainActor in self?.progress.text = "\(pair.displayName): \(message)" }
         }
         let knownPending = Set(pending.map(\.id))
         do {
             let summary = try await engine.run()
-            Log.write("Abgleich fertig (\(pair.displayName)): \(summary.text)")
+            Log.write("Sync finished (\(pair.displayName)): \(summary.text)")
             pairState.text = summary.text
             pairState.lastSync = Date()
             pairState.pending = summary.pending
             pairState.lastError = summary.errors.isEmpty ? nil : summary.errors.prefix(3).joined(separator: "\n")
         } catch is CancellationError {
-            pairState.text = "Abgebrochen"
-            Log.write("Abgleich abgebrochen", pair: pair)
-            Log.write("Abgleich abgebrochen (\(pair.displayName))")
+            pairState.text = "Cancelled"
+            Log.write("Sync cancelled", pair: pair)
+            Log.write("Sync cancelled (\(pair.displayName))")
         } catch {
-            pairState.text = "Fehlgeschlagen"
+            pairState.text = "Failed"
             pairState.lastError = error.localizedDescription
-            Log.write("Abgleich fehlgeschlagen: \(error.localizedDescription)", pair: pair)
-            Log.write("Abgleich fehlgeschlagen (\(pair.displayName)): \(error.localizedDescription)")
+            Log.write("Sync failed: \(error.localizedDescription)", pair: pair)
+            Log.write("Sync failed (\(pair.displayName)): \(error.localizedDescription)")
             if case OAuthError.tokenEndpoint = error { refreshSignInState() }
         }
         pairStatus[pair.id] = pairState
@@ -226,6 +226,6 @@ final class SyncController: ObservableObject {
         let tokens = OAuth.loadTokens()
         signedIn = tokens != nil
         needsWriteAccess = tokens.map { !$0.canWrite } ?? false
-        if needsWriteAccess { status = "Für das Hochladen bitte neu anmelden" }
+        if needsWriteAccess { status = "Please sign in again to enable uploads" }
     }
 }

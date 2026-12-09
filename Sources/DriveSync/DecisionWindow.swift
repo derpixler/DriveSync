@@ -9,7 +9,7 @@ enum DecisionWindow {
     static func show(_ controller: SyncController) {
         if window == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: DecisionView(controller: controller)))
-            window.title = "DriveSync – Bitte entscheiden"
+            window.title = "DriveSync – Please decide"
             window.styleMask.insert(.resizable)
             window.isReleasedWhenClosed = false
             window.center()
@@ -34,22 +34,22 @@ private struct DecisionView: View {
     }
 
     private let groups = [
-        Group(kind: .deleteInDrive, title: "Auf dem Mac gelöscht",
-              approve: "Bestätigen: auch in Drive löschen (vorher Backup)",
-              reject: "Ablehnen: aus Drive wiederherstellen"),
-        Group(kind: .deleteOnMac, title: "In Drive gelöscht",
-              approve: "Bestätigen: auch auf dem Mac löschen (vorher Backup)",
-              reject: "Ablehnen: wieder nach Drive hochladen"),
-        Group(kind: .upload, title: "Neu auf dem Mac, noch nicht in Drive",
-              approve: "Bestätigen: nach Drive hochladen",
-              reject: "Ablehnen: nur auf dem Mac behalten, nicht mehr fragen"),
+        Group(kind: .deleteInDrive, title: "Deleted on the Mac",
+              approve: "Confirm: delete in Drive too (backup first)",
+              reject: "Reject: restore from Drive"),
+        Group(kind: .deleteOnMac, title: "Deleted in Drive",
+              approve: "Confirm: delete on the Mac too (backup first)",
+              reject: "Reject: upload to Drive again"),
+        Group(kind: .upload, title: "New on the Mac, not in Drive yet",
+              approve: "Confirm: upload to Drive",
+              reject: "Reject: keep on the Mac only, don’t ask again"),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Diese Änderungen führt DriveSync nur mit deiner Zustimmung aus.")
+            Text("DriveSync only makes these changes with your approval.")
                 .font(.headline)
-            Text("Wähle Dateien aus und klicke auf „Bestätigen“ oder „Ablehnen“. Was du offen lässt, wird beim nächsten Mal wieder gezeigt. Vor jedem Löschen oder Überschreiben legt DriveSync ein Backup an (Menü → Backups öffnen).")
+            Text("Select items and click “Confirm” or “Reject”. Anything left undecided is shown again next time. Before deleting or overwriting anything, DriveSync makes a backup (menu → Open backups).")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -80,14 +80,14 @@ private struct DecisionView: View {
             }
 
             HStack {
-                Button(allSelected ? "Keine auswählen" : "Alle auswählen") {
+                Button(allSelected ? "Select none" : "Select all") {
                     selected = allSelected ? [] : Set(controller.pending.map(\.id))
                 }
                 Spacer()
                 if controller.isSyncing { ProgressView().controlSize(.small) }
-                Button("Ablehnen") { resolve(approve: [], reject: selected) }
+                Button("Reject") { resolve(approve: [], reject: selected) }
                     .disabled(selected.isEmpty)
-                Button("Bestätigen") { resolve(approve: selected, reject: []) }
+                Button("Confirm") { resolve(approve: selected, reject: []) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(selected.isEmpty)
             }
